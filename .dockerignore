@@ -1,0 +1,10 @@
+# Exclude local junk and non-essential files from build context
+.git
+.gitignore
+README.md
+*.md
+*.ps1
+*.sh
+.vscode/
+.DS_Store
+Thumbs.db

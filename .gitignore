@@ -1,1 +1,15 @@
-data/
+# OS/editor junk
+.DS_Store
+Thumbs.db
+.vscode/
+
+# Python caches
+__pycache__/
+*.pyc
+
+# Docker artifacts
+*.log
+
+# Optional: keep empty dirs
+hadoopMapreduceFile/.gitkeep
+input/.gitkeep

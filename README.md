@@ -1,63 +1,74 @@
-[![Gitter chat](https://badges.gitter.im/gitterHQ/gitter.png)](https://gitter.im/big-data-europe/Lobby)
+# Docker Hadoop (Python-ready)
 
-# Changes
+A minimal, self-contained Hadoop 3.4.1 cluster for local development, with Python 3.13 preinstalled in the base image. After cloning this folder, you can build and start the cluster with just two commands.
 
-Version 2.0.0 introduces uses wait_for_it script for the cluster startup
+## What you get
 
-# Hadoop Docker
+- Hadoop 3.4.1 services:
+  - NameNode (9870, 9000)
+  - DataNode
+  - ResourceManager (8088)
+  - NodeManager (8042)
+  - HistoryServer (19888)
+- Python 3.13.0 available inside containers (built from source in the base image)
+- Two bind mounts to simplify working with code/data:
+  - `./hadoopMapreduceFile` → `/app`
+  - `./input` → `/input`
 
-## Supported Hadoop Versions
-See repository branches for supported hadoop versions
+## Requirements
 
-## Quick Start
+- Docker and Docker Compose (Docker Desktop on Windows/macOS or Docker Engine on Linux)
 
-To deploy an example HDFS cluster, run:
-```
-  docker-compose up
-```
+## Quick start (2 commands)
 
-Run example wordcount job:
-```
-  make wordcount
-```
+From this folder (`docker-hadoop`):
 
-Or deploy in swarm:
-```
-docker stack deploy -c docker-compose-v3.yml hadoop
-```
+```powershell
+# 1) Build images
+docker-compose build
 
-`docker-compose` creates a docker network that can be found by running `docker network list`, e.g. `dockerhadoop_default`.
-
-Run `docker network inspect` on the network (e.g. `dockerhadoop_default`) to find the IP the hadoop interfaces are published on. Access these interfaces with the following URLs:
-
-* Namenode: http://<dockerhadoop_IP_address>:9870/dfshealth.html#tab-overview
-* History server: http://<dockerhadoop_IP_address>:8188/applicationhistory
-* Datanode: http://<dockerhadoop_IP_address>:9864/
-* Nodemanager: http://<dockerhadoop_IP_address>:8042/node
-* Resource manager: http://<dockerhadoop_IP_address>:8088/
-
-## Configure Environment Variables
-
-The configuration parameters can be specified in the hadoop.env file or as environmental variables for specific services (e.g. namenode, datanode etc.):
-```
-  CORE_CONF_fs_defaultFS=hdfs://namenode:8020
+# 2) Start the cluster
+docker-compose up -d
 ```
 
-CORE_CONF corresponds to core-site.xml. fs_defaultFS=hdfs://namenode:8020 will be transformed into:
-```
-  <property><name>fs.defaultFS</name><value>hdfs://namenode:8020</value></property>
-```
-To define dash inside a configuration parameter, use triple underscore, such as YARN_CONF_yarn_log___aggregation___enable=true (yarn-site.xml):
-```
-  <property><name>yarn.log-aggregation-enable</name><value>true</value></property>
+Optional:
+```powershell
+# Check containers
+docker-compose ps
 ```
 
-The available configurations are:
-* /etc/hadoop/core-site.xml CORE_CONF
-* /etc/hadoop/hdfs-site.xml HDFS_CONF
-* /etc/hadoop/yarn-site.xml YARN_CONF
-* /etc/hadoop/httpfs-site.xml HTTPFS_CONF
-* /etc/hadoop/kms-site.xml KMS_CONF
-* /etc/hadoop/mapred-site.xml  MAPRED_CONF
+Then open the UIs:
+- NameNode: http://localhost:9870
+- ResourceManager: http://localhost:8088
+- HistoryServer: http://localhost:19888
 
-If you need to extend some other configuration file, refer to base/entrypoint.sh bash script.
+## Folder layout
+
+- `docker-compose.yml` – Defines the 5 Hadoop services
+- `base-python/` – Base image that extends `apache/hadoop:3.4.1`, installs Python 3.13, and sets Hadoop configs
+  - `core-site.xml`, `hdfs-site.xml`, `mapred-site.xml`, `yarn-site.xml` – Hadoop configuration
+  - `entrypoint.sh` – Container entrypoint
+  - `Dockerfile` – Builds Python and sets up Hadoop configs
+- `hadoopMapreduceFile/` – Your local app/code directory mounted to `/app` inside containers (empty by default)
+- `input/` – Local input data mounted to `/input` inside containers (empty by default)
+
+## Versions
+
+- Hadoop base image: `apache/hadoop:3.4.1`
+- Python: `3.13.0`
+
+## Notes
+
+- This setup focuses on a lightweight local cluster with Python available in the containers. You can copy or bind-map your Python streaming scripts or other artifacts into `./hadoopMapreduceFile` to use them inside the cluster at `/app`.
+- Named volumes are used for HDFS storage so container restarts don’t wipe HDFS metadata by default.
+- If you prefer the one-liner, you can also do `docker-compose up -d --build` instead of the two-step build + up.
+
+## Stop and clean up
+
+```powershell
+# Stop containers
+docker-compose down
+
+# Remove named volumes (warning: deletes HDFS data)
+docker volume rm docker-hadoop_hadoop_namenode docker-hadoop_hadoop_datanode docker-hadoop_hadoop_historyserver
+```
